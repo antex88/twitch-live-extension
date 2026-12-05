@@ -1,86 +1,90 @@
-# Twitch Live Figyelő (Chrome-bővítmény)
+# Twitch Live Watcher (Chrome extension)
 
-WXT + React + TypeScript, Chrome Manifest V3. Figyeli a követett Twitch-streamereket,
-értesít, ha valaki élő adásba kezd, és a popupban listázza az épp élő csatornákat.
+A Chrome extension that keeps an eye on the Twitch channels you follow: it lists who is live
+right now and sends a desktop notification when someone goes live.
 
-> Client ID nélkül mock adatokkal működik; `.env`-ben megadott Client ID-val a valódi Twitch-fiókodhoz kapcsolódik.
+Built with WXT + React + TypeScript, Chrome Manifest V3.
 
-## Parancsok
+> The extension UI is currently in Hungarian.
 
-| Parancs | Leírás |
+## Features
+
+- **Popup** with every followed channel that is live right now: stream thumbnail (16:9), profile picture,
+  title, game/category, viewer count and uptime. Click a card to open the stream.
+- **Desktop notifications** when a followed streamer goes live (with their profile picture). The notification
+  disappears after 5 seconds, and you get only one per broadcast.
+- **Badge** on the toolbar icon with the number of live followed channels.
+- **Background checks** every minute (`chrome.alarms`), plus a refresh whenever the popup opens.
+- **Twitch login** with OAuth 2.0 Authorization Code + PKCE. The extension requests a single read-only scope,
+  `user:read:follows`, and needs no client secret.
+- **Mock data source**, so the UI can be developed without a Twitch app.
+
+## Install (prebuilt)
+
+1. Download the latest `twitch-live-extension-*-chrome.zip` from
+   [Releases](https://github.com/antex88/twitch-live-extension/releases).
+2. Extract it into a new, empty folder.
+3. Open `chrome://extensions`, then enable **Developer mode**.
+4. Click **Load unpacked** and select the extracted folder (the one that contains `manifest.json`).
+5. Pin the icon, open the popup and click the login button to sign in with Twitch.
+
+The extension ID should be `jgiecikhmhbgldnfggfafncanbpogjki`.
+
+## Development
+
+| Command | Description |
 | --- | --- |
-| `npm run dev` | Fejlesztői build figyeléssel (`.output/chrome-mv3-dev`) |
-| `npm run build` | Éles build (`.output/chrome-mv3`), majd automatikus másolás ide: `~/Downloads/twitch-live-extension-chrome` |
-| `npm run export` | Csak a másolás a Letöltések mappába |
-| `npm test` / `npm run test:watch` | Vitest tesztek |
-| `npm run compile` | TypeScript típusellenőrzés |
-| `npm run zip` | Csomag készítése Chrome Web Store-hoz |
-| `npm run icons` | Ikonok újragenerálása (`public/icon`) |
+| `npm run dev` | Development build with watch mode (`.output/chrome-mv3-dev`) |
+| `npm run build` | Production build (`.output/chrome-mv3`), also copied to `~/Downloads/twitch-live-extension-chrome` |
+| `npm run export` | Only copy the build to the Downloads folder |
+| `npm test` / `npm run test:watch` | Vitest tests |
+| `npm run compile` | TypeScript type check |
+| `npm run zip` | Create a distributable zip |
+| `npm run icons` | Regenerate the extension icons (`public/icon`) |
+| `npm run mock-images` | Regenerate the mock stream thumbnails (`public/mock`) |
 
-## Betöltés Chrome-ba
+After building, load `.output/chrome-mv3` with **Load unpacked**. A Chrome installed as a Flatpak (e.g. on SteamOS)
+can't see arbitrary folders, which is why `npm run build` also copies the extension to `~/Downloads`.
 
-A Flatpakként telepített Chrome sandboxa nem látja a `~/projects` mappát, ezért a build
-automatikusan a `~/Downloads/twitch-live-extension-chrome` mappába is átmásolódik.
+## Twitch setup (only for building it yourself)
 
-1. `npm run build`
-2. `chrome://extensions` → **Fejlesztői mód** be
-3. **Kicsomagolt bővítmény betöltése** → `~/Downloads/twitch-live-extension-chrome`
-4. Későbbi build után: ↻ (frissítés) a bővítmény kártyáján
+You don't need to register anything to *use* a release build: any Twitch user can sign in.
+To build with your own Twitch application:
 
-## Felépítés
-
-```
-src/
-  entrypoints/
-    background.ts          Service Worker: alarm (1 perc), üzenetek, értesítés-kattintás
-    popup/                 React popup (App, components/, hooks/useLiveStreams)
-  lib/
-    types.ts               Saját adatmodell (LiveStream, LiveSnapshot)
-    auth/                  Twitch OAuth (PKCE), munkamenet és tokenkezelés
-    live-checker.ts        Egy ellenőrzési kör: lekérés → diff → értesítés → mentés
-    live-diff.ts           Tiszta függvény: kiről kell értesíteni (deduplikálás stream id alapján)
-    storage.ts             chrome.storage elemek (WXT storage)
-    notifications.ts       Chrome értesítések (kép data URL-ként)
-    streams/               Adatforrások: mock-provider, twitch-provider (Helix), provider-interfész
-    twitch/                Helix típusok, mapper, thumbnail/csatorna URL-ek
-public/icon/               Bővítmény ikonok
-tests/                     Vitest setup és fixture-ök
-```
-
-## Twitch-bejelentkezés beállítása
-
-1. A Twitch-fiókodon legyen bekapcsolva a kétlépcsős azonosítás (ez kell az alkalmazás-regisztrációhoz).
-2. https://dev.twitch.tv/console/apps → **Register Your Application**
-   - **Name:** bármilyen egyedi név (a „Twitch” szó nem szerepelhet benne)
+1. Enable two-factor authentication on your Twitch account (Twitch requires it to register apps).
+2. Go to https://dev.twitch.tv/console/apps and click **Register Your Application**:
    - **OAuth Redirect URLs:** `https://jgiecikhmhbgldnfggfafncanbpogjki.chromiumapp.org/`
    - **Category:** Browser Extension
    - **Client Type:** **Public**
-3. Másold a **Client ID**-t: `cp .env.example .env`, majd `WXT_TWITCH_CLIENT_ID=...`
-4. `npm run build`, majd a popupban **Bejelentkezés Twitch-csel**.
+3. Run `cp .env.example .env`, then set `WXT_TWITCH_CLIENT_ID=<your client id>` in `.env`.
+4. Run `npm run build`.
 
-A bővítmény ID-ja a `wxt.config.ts`-ben lévő publikus kulcs miatt mindig
-`jgiecikhmhbgldnfggfafncanbpogjki`, így az átirányítási URL sem változik.
+The public key in `wxt.config.ts` pins the extension ID, so the redirect URL stays the same on every machine.
+Without a Client ID (or with `WXT_USE_MOCK=true`), the extension runs on mock data.
 
-### Hogyan működik
+## How it works
 
-- OAuth 2.0 Authorization Code + **PKCE** (S256), nyilvános kliens: **client secret nincs és nem is kell**.
-- `chrome.identity.launchWebAuthFlow` nyitja meg a Twitch bejelentkezési oldalát; a `state` paraméter véd a CSRF ellen.
-- Scope: csak `user:read:follows`.
-- A tokenek a `chrome.storage.local`-ban vannak (weboldalak nem érik el). Lejárat előtt automatikus frissítés
-  (az egyszer használatos refresh tokenek miatt sorosítva), óránkénti `/oauth2/validate`,
-  kijelentkezéskor `/oauth2/revoke`.
-- Be- és kijelentkezéskor az élő-állapot alaphelyzetbe áll, így nem jön értesítés-áradat.
+- `src/entrypoints/background.ts`: the service worker. It runs the 1-minute alarm, handles login and logout,
+  updates the badge, and opens the channel when you click a notification.
+- `src/lib/live-checker.ts`: one check cycle: fetch → diff → notify → persist. All state lives in
+  `chrome.storage`, so it survives service worker restarts.
+- `src/lib/live-diff.ts`: deduplicates by Helix stream ID (one notification per broadcast). The first check
+  after install or login only records which channels are already live, so you don't get a flood of notifications.
+- `src/lib/auth/`: PKCE login through `chrome.identity.launchWebAuthFlow`.
+  - Tokens are refreshed before they expire. Refreshes are serialized, because a public client's refresh token
+    can only be used once.
+  - The token is validated every hour, as Twitch requires.
+  - Logging out revokes the token.
+- `src/lib/streams/`: interchangeable data sources: the Twitch Helix API (`GET /helix/streams/followed`) or mock data.
+- `src/entrypoints/popup/`: the React popup (components and hooks).
 
-## Mock mód
+## Security
 
-Ha nincs Client ID (vagy `WXT_USE_MOCK=true`), mock adatok jelennek meg.
-A `turbo_teknos` mock streamer páros percekben él, páratlanban nem – így ellenőrizhető
-az értesítés és a lista automatikus frissülése. Az első ellenőrzés csak alapállapotot rögzít
-(nem küld értesítést a már futó adásokról). A mock adatok: `src/lib/streams/mock-seeds.json`,
-bélyegképek: `npm run mock-images`.
+- No client secret anywhere: the extension is a public client and uses PKCE.
+- The Client ID is a public identifier. It is read from `.env`, which isn't committed.
+- The `key` in the manifest is a public key, not a secret.
+- Tokens are stored in `chrome.storage.local`, which web pages can't access.
 
-## Biztonság
+## License
 
-- Client secret soha nem kerül a bővítménybe (nyilvános kliens + PKCE).
-- A Client ID publikus azonosító, de a `.env`-ben van, ami nem kerül verziókezelésbe.
-- A manifestben lévő `key` publikus kulcs, nem titok.
+No license has been chosen yet, so all rights are reserved by the author.
