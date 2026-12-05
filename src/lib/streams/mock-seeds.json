@@ -1,0 +1,7 @@
+[
+  { "login": "pixelpilota", "name": "PixelPilota", "title": "Ranked grind gyémántig – ma sikerül!", "game": "League of Legends", "viewers": 12840, "minutesLive": 185, "colors": ["#7c3aed", "#db2777"] },
+  { "login": "kodkovacs", "name": "KodKovacs", "title": "Chrome-bővítményt építünk élőben: WXT + React", "game": "Software and Game Development", "viewers": 432, "minutesLive": 47, "colors": ["#0ea5e9", "#6366f1"] },
+  { "login": "eszakifeny_gaming", "name": "EszakiFeny_Gaming", "title": "Első végigjátszás – spoilerek nélkül kérlek 🙏", "game": "Elden Ring", "viewers": 3120, "minutesLive": 92, "colors": ["#f59e0b", "#b91c1c"] },
+  { "login": "csillagpor", "name": "Csillagpor", "title": "Chill délután, beszélgetés és zene", "game": "Just Chatting", "viewers": 987, "minutesLive": 260, "colors": ["#10b981", "#0f766e"] },
+  { "login": "turbo_teknos", "name": "Turbo_Teknos", "title": "Speedrun any% – PB kísérletek egész este", "game": "Celeste", "viewers": 2215, "minutesLive": 12, "colors": ["#22c55e", "#4338ca"] }
+]
