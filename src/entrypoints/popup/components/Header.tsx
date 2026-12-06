@@ -1,3 +1,4 @@
+import { browser } from 'wxt/browser';
 import { formatRelative } from '@/lib/format';
 import type { ConnectionStatus } from '@/lib/types';
 
@@ -25,16 +26,27 @@ export function Header({ liveCount, status, lastCheckedAt, now, refreshing, onRe
           Élő most
           {liveCount !== null && <span className="count">{liveCount}</span>}
         </h1>
-        <button
-          type="button"
-          className={`icon-btn${refreshing ? ' is-spinning' : ''}`}
-          onClick={onRefresh}
-          disabled={refreshing}
-          aria-label="Frissítés"
-          title="Frissítés"
-        >
-          ↻
-        </button>
+        <div className="header__actions">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => void browser.runtime.openOptionsPage()}
+            aria-label="Beállítások"
+            title="Beállítások (hangértesítés)"
+          >
+            ⚙
+          </button>
+          <button
+            type="button"
+            className={`icon-btn${refreshing ? ' is-spinning' : ''}`}
+            onClick={onRefresh}
+            disabled={refreshing}
+            aria-label="Frissítés"
+            title="Frissítés"
+          >
+            ↻
+          </button>
+        </div>
       </div>
       <div className="header__meta">
         {status && (

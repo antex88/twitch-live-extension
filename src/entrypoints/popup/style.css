@@ -489,3 +489,8 @@ body {
     transition: none;
   }
 }
+
+.header__actions {
+  display: flex;
+  gap: 6px;
+}

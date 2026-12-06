@@ -71,5 +71,17 @@ export function createMockProvider(clock: () => number = Date.now): StreamProvid
     async getLiveFollowedStreams() {
       return getMockStreams(clock());
     },
+    async getFollowedChannels() {
+      // Mock: minden seed követett csatorna, akár él épp, akár nem.
+      return SEEDS.map((seed) => {
+        const [from = '#7c3aed', to = '#db2777'] = seed.colors;
+        return {
+          id: `mock-user-${seed.login}`,
+          login: seed.login,
+          name: seed.name,
+          profileImageUrl: mockAvatar(initialsOf(seed.name), from, to),
+        };
+      });
+    },
   };
 }

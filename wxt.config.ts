@@ -19,7 +19,8 @@ export default defineConfig({
     description:
       'Értesít, ha egy általad követett Twitch-streamer élő adásba kezd, és listázza az épp élő csatornákat.',
     key: EXTENSION_PUBLIC_KEY,
-    permissions: ['alarms', 'storage', 'notifications', 'identity'],
+    // offscreen: az értesítési hangot egy rejtett dokumentum játssza le (a Service Workerben nincs hang).
+    permissions: ['alarms', 'storage', 'notifications', 'identity', 'offscreen'],
     host_permissions: [
       // Helix API
       'https://api.twitch.tv/*',

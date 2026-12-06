@@ -8,7 +8,7 @@ import type { LiveStream } from './types';
 function providerReturning(...rounds: LiveStream[][]): StreamProvider {
   const fn = vi.fn<() => Promise<LiveStream[]>>();
   for (const r of rounds) fn.mockResolvedValueOnce(r);
-  return { status: 'connected', getLiveFollowedStreams: fn };
+  return { status: 'connected', getLiveFollowedStreams: fn, getFollowedChannels: async () => [] };
 }
 
 describe('checkLiveStreams', () => {
@@ -58,6 +58,7 @@ describe('checkLiveStreams', () => {
     const failing: StreamProvider = {
       status: 'connected',
       getLiveFollowedStreams: () => Promise.reject(new Error('hálózati hiba')),
+      getFollowedChannels: async () => [],
     };
     const snap = await checkLiveStreams({ provider: failing, notify });
     expect(snap.status).toBe('error');
@@ -68,7 +69,11 @@ describe('checkLiveStreams', () => {
 
   it('hitelesítési hibánál unauthenticated állapotot jelez', async () => {
     const snap = await checkLiveStreams({
-      provider: { status: 'connected', getLiveFollowedStreams: () => Promise.reject(new AuthRequiredError()) },
+      provider: {
+        status: 'connected',
+        getLiveFollowedStreams: () => Promise.reject(new AuthRequiredError()),
+        getFollowedChannels: async () => [],
+      },
       notify: vi.fn(),
     });
     expect(snap.status).toBe('unauthenticated');

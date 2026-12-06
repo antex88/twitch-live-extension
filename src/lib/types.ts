@@ -36,3 +36,12 @@ export interface LiveSnapshot {
   /** Utolsó hiba üzenete, ha az utolsó ellenőrzés sikertelen volt. */
   error: string | null;
 }
+
+/** Egy követett csatorna (élő vagy nem) – a hangbeállítások listájához. */
+export interface FollowedChannel {
+  id: string;
+  /** Csatornanév (kisbetűs) – ehhez kötjük a hangbeállítást. */
+  login: string;
+  name: string;
+  profileImageUrl: string;
+}

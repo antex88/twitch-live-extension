@@ -75,3 +75,31 @@ describe('createTwitchProvider', () => {
     expect(fetchFn.mock.calls[1]?.[1]?.headers).toMatchObject({ Authorization: 'Bearer uj' });
   });
 });
+
+describe('getFollowedChannels', () => {
+  it('lapozva lekéri az összes követett csatornát profilképpel', async () => {
+    const follow = (id: string, login: string) => ({
+      broadcaster_id: id,
+      broadcaster_login: login,
+      broadcaster_name: login.toUpperCase(),
+      followed_at: '2026-01-01T00:00:00Z',
+    });
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(json({ data: [follow('1', 'aa')], pagination: { cursor: 'c1' } }))
+      .mockResolvedValueOnce(json({ data: [follow('2', 'bb')], pagination: {} }))
+      .mockResolvedValueOnce(
+        json({ data: [{ id: '2', login: 'bb', display_name: 'BB', profile_image_url: 'https://p/bb.png' }] }),
+      );
+
+    const channels = await createTwitchProvider({ getCredentials: async () => creds, fetchFn }).getFollowedChannels();
+
+    expect(channels).toEqual([
+      { id: '1', login: 'aa', name: 'AA', profileImageUrl: '' },
+      { id: '2', login: 'bb', name: 'BB', profileImageUrl: 'https://p/bb.png' },
+    ]);
+    expect(String(fetchFn.mock.calls[0]?.[0])).toContain('/helix/channels/followed?user_id=42');
+    expect(String(fetchFn.mock.calls[1]?.[0])).toContain('after=c1');
+    expect(String(fetchFn.mock.calls[2]?.[0])).toContain('/helix/users?id=1&id=2');
+  });
+});

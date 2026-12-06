@@ -13,6 +13,12 @@ Built with WXT + React + TypeScript, Chrome Manifest V3.
   title, game/category, viewer count and uptime. Click a card to open the stream.
 - **Desktop notifications** when a followed streamer goes live (with their profile picture). The notification
   disappears after 5 seconds, and you get only one per broadcast.
+- **Notification sounds per streamer.** Popups are silent by default. On the settings page (⚙ in the popup,
+  or *Extension options*) you tick the streamers whose go-live popup should also play a sound:
+  - a list of every followed channel, with search, "only with sound", and select all / none;
+  - three built-in sounds, or your own audio files (MP3, WAV, OGG, M4A…, up to 5 MB each) picked with *Browse…*;
+  - a default sound, an optional sound per streamer, a volume slider and a master switch;
+  - if several selected streamers go live at once, only one sound plays.
 - **Badge** on the toolbar icon with the number of live followed channels.
 - **Background checks** every minute (`chrome.alarms`), plus a refresh whenever the popup opens.
 - **Twitch login** with OAuth 2.0 Authorization Code + PKCE. The extension requests a single read-only scope,
@@ -77,6 +83,17 @@ Without a Client ID (or with `WXT_USE_MOCK=true`), the extension runs on mock da
   - Logging out revokes the token.
 - `src/lib/streams/`: interchangeable data sources: the Twitch Helix API (`GET /helix/streams/followed`) or mock data.
 - `src/entrypoints/popup/`: the React popup (components and hooks).
+- `src/entrypoints/options/`: the settings page (notification sounds and the streamer list).
+- `src/lib/sounds/`: sound settings (`chrome.storage.local`, keyed by channel login), the library of your own
+  sounds (the extension's IndexedDB) and playback.
+  - System notifications are always created with `silent: true`. When a streamer has sound enabled, the
+    extension plays it itself, so you never hear two sounds.
+  - A service worker can't play audio, so the background opens a hidden offscreen document
+    (`src/entrypoints/offscreen/`, permission `offscreen`) and sends it a `play-sound` message.
+  - The followed-channel list comes from `GET /helix/channels/followed`, which needs the same
+    `user:read:follows` scope, so no new login is needed.
+  - The built-in sounds are synthesized by `npm run sounds` (`scripts/generate-sounds.mjs`), so there are no
+    third-party audio files.
 
 ## Security
 
@@ -84,6 +101,7 @@ Without a Client ID (or with `WXT_USE_MOCK=true`), the extension runs on mock da
 - The Client ID is a public identifier. It is read from `.env`, which isn't committed.
 - The `key` in the manifest is a public key, not a secret.
 - Tokens are stored in `chrome.storage.local`, which web pages can't access.
+- Your own sound files stay in the extension's local IndexedDB and are never uploaded anywhere.
 
 ## License
 

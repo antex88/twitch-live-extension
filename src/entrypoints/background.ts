@@ -4,9 +4,14 @@ import { FORCE_MOCK, isTwitchConfigured, TWITCH_CLIENT_ID, TWITCH_SCOPES } from 
 import { createAuthManager } from '@/lib/auth/session';
 import { updateBadge } from '@/lib/badge';
 import { checkLiveStreams, createSerializedChecker } from '@/lib/live-checker';
-import { isRuntimeMessage, type AuthResponse, type RefreshResponse } from '@/lib/messages';
+import { isRuntimeMessage, type AuthResponse, type FollowsResponse, type RefreshResponse } from '@/lib/messages';
 import { loginFromNotificationId, openChannel, showLiveNotification } from '@/lib/notifications';
-import { liveSnapshotItem, resetLiveState } from '@/lib/storage';
+import { getSoundLibrary } from '@/lib/sounds/library';
+import { createSoundNotifier } from '@/lib/sounds/notifier';
+import { soundSettingsItem } from '@/lib/sounds/settings';
+import { followedChannelsItem, liveSnapshotItem, resetLiveState } from '@/lib/storage';
+import { AuthRequiredError } from '@/lib/streams/provider';
+import type { LiveStream } from '@/lib/types';
 import { getStreamProvider } from '@/lib/streams';
 
 const ALARM_NAME = 'check-live-streams';
@@ -26,9 +31,57 @@ export default defineBackground(() => {
     auth,
   });
 
-  const runCheck = createSerializedChecker(() =>
-    checkLiveStreams({ provider, notify: showLiveNotification }),
-  );
+  /** A hanglejátszó offscreen dokumentum (a Service Workerben nincs Audio). */
+  const OFFSCREEN_PATH = '/offscreen.html';
+  let creatingOffscreen: Promise<void> | null = null;
+  async function ensureOffscreen(): Promise<void> {
+    const url = browser.runtime.getURL(OFFSCREEN_PATH);
+    const contexts = await browser.runtime.getContexts({
+      contextTypes: ['OFFSCREEN_DOCUMENT' as Browser.runtime.ContextType],
+      documentUrls: [url],
+    });
+    if (contexts.length > 0) return;
+    creatingOffscreen ??= browser.offscreen
+      .createDocument({
+        url: OFFSCREEN_PATH,
+        reasons: ['AUDIO_PLAYBACK' as Browser.offscreen.Reason],
+        justification: 'Értesítési hang lejátszása, amikor egy kiválasztott streamer élő adásba kezd.',
+      })
+      .finally(() => {
+        creatingOffscreen = null;
+      });
+    await creatingOffscreen;
+  }
+
+  const playSoundFor = createSoundNotifier({
+    getSettings: () => soundSettingsItem.getValue(),
+    customSoundIds: async () => (await getSoundLibrary().list()).map((s) => s.id),
+    ensureOffscreen,
+    send: (message) => browser.runtime.sendMessage(message),
+  });
+
+  async function notify(stream: LiveStream): Promise<void> {
+    await showLiveNotification(stream);
+    // A hang hibája (pl. nem lejátszható saját fájl) ne akassza meg az értesítést.
+    await playSoundFor(stream.userLogin).catch((err: unknown) => console.warn('Értesítési hang hiba:', err));
+  }
+
+  const runCheck = createSerializedChecker(() => checkLiveStreams({ provider, notify }));
+
+  async function refreshFollows(): Promise<FollowsResponse> {
+    try {
+      const channels = await provider.getFollowedChannels();
+      channels.sort((a, b) => a.name.localeCompare(b.name, 'hu', { sensitivity: 'base' }));
+      await followedChannelsItem.setValue({ channels, fetchedAt: Date.now() });
+      return { ok: true, channels };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : String(err),
+        unauthenticated: err instanceof AuthRequiredError,
+      };
+    }
+  }
 
   // Az ikon jelvénye mindig a tárolt élő-állapotot követi – akár ellenőrzés, akár
   // be-/kijelentkezés változtatta meg. Induláskor a legutóbbi ismert állapotból töltjük.
@@ -88,6 +141,8 @@ export default defineBackground(() => {
       runCheck()
         .then((snapshot) => sendResponse({ ok: true, snapshot } satisfies RefreshResponse))
         .catch((err: unknown) => sendResponse({ ok: false, error: String(err) } satisfies RefreshResponse));
+    } else if (msg.type === 'refresh-follows') {
+      void refreshFollows().then(sendResponse);
     } else {
       void handleAuth(msg.type).then(sendResponse);
     }

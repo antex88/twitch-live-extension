@@ -23,6 +23,14 @@ export interface HelixPage<T> {
   pagination: { cursor?: string };
 }
 
+/** A `GET /helix/channels/followed` válaszának egy eleme. */
+export interface HelixFollowedChannel {
+  broadcaster_id: string;
+  broadcaster_login: string;
+  broadcaster_name: string;
+  followed_at: string;
+}
+
 /** A `GET /helix/users` válaszának szükséges mezői (profilképhez). */
 export interface HelixUser {
   id: string;

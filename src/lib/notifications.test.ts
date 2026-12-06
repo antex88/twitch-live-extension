@@ -33,7 +33,10 @@ describe('showLiveNotification', () => {
 
     await showLiveNotification(stream);
 
-    expect(create).toHaveBeenCalledWith('live:valaki:9', expect.objectContaining({ requireInteraction: false }));
+    expect(create).toHaveBeenCalledWith(
+      'live:valaki:9',
+      expect.objectContaining({ requireInteraction: false, silent: true }),
+    );
     vi.advanceTimersByTime(NOTIFICATION_AUTO_CLOSE_MS - 1);
     expect(clear).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);

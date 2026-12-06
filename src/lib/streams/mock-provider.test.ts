@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getMockStreams, MOCK_TOGGLING_LOGIN } from './mock-provider';
+import { createMockProvider, getMockStreams, MOCK_TOGGLING_LOGIN } from './mock-provider';
 
 describe('mock provider', () => {
   it('legalább 4 streamert ad, minden szükséges mezővel', () => {
@@ -20,5 +20,16 @@ describe('mock provider', () => {
 
   it('a bélyegképek a bővítménybe csomagolt PNG-k (értesítésben is megjeleníthetők)', () => {
     for (const s of getMockStreams(0)) expect(s.thumbnailUrl).toBe(`/mock/${s.userLogin}.png`);
+  });
+});
+
+describe('mock követett csatornák', () => {
+  it('minden mock streamer követett, akkor is, ha épp nem él', async () => {
+    const odd = 60_000; // páratlan perc: a váltakozó streamer nem él
+    const provider = createMockProvider(() => odd);
+    const live = (await provider.getLiveFollowedStreams()).map((s) => s.userLogin);
+    const follows = (await provider.getFollowedChannels()).map((c) => c.login);
+    expect(live).not.toContain(MOCK_TOGGLING_LOGIN);
+    expect(follows).toContain(MOCK_TOGGLING_LOGIN);
   });
 });

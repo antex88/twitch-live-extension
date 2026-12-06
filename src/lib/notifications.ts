@@ -43,6 +43,9 @@ export async function showLiveNotification(
     contextMessage: stream.gameName || undefined,
     priority: 0,
     requireInteraction: false,
+    // Alapból néma felugró ablak. Ha a streamernél be van kapcsolva a hang, azt a
+    // bővítmény maga játssza le (offscreen dokumentum), így nem szól két hang.
+    silent: true,
   });
 
   // Az MV3 Service Worker egy esemény után kb. 30 mp-ig életben marad, így az 5 mp-es időzítő lefut.

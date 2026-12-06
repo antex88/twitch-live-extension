@@ -1,5 +1,5 @@
 import { storage } from 'wxt/utils/storage';
-import type { LiveSnapshot } from './types';
+import type { FollowedChannel, LiveSnapshot } from './types';
 
 export const EMPTY_SNAPSHOT: LiveSnapshot = {
   streams: [],
@@ -26,6 +26,17 @@ export const baselineDoneItem = storage.defineItem<boolean>('local:baselineDone'
   fallback: false,
 });
 
+export interface FollowedChannelsCache {
+  channels: FollowedChannel[];
+  /** Utolsó sikeres lekérés (epoch ms), null ha még nem volt. */
+  fetchedAt: number | null;
+}
+
+/** A követett csatornák listája a hangbeállításokhoz (a beállítások oldal frissíti). */
+export const followedChannelsItem = storage.defineItem<FollowedChannelsCache>('local:followedChannels', {
+  fallback: { channels: [], fetchedAt: null },
+});
+
 /**
  * Fiókváltáskor (be-/kijelentkezés) mindent alaphelyzetbe állítunk: a következő
  * ellenőrzés újra csak alapállapotot rögzít, így nem jön értesítés-áradat.
@@ -35,5 +46,7 @@ export async function resetLiveState(): Promise<void> {
     liveSnapshotItem.setValue(EMPTY_SNAPSHOT),
     notifiedStreamIdsItem.setValue([]),
     baselineDoneItem.setValue(false),
+    // Másik fiók: más a követési lista. A hangbeállítások (csatornanév szerint) megmaradnak.
+    followedChannelsItem.setValue({ channels: [], fetchedAt: null }),
   ]);
 }

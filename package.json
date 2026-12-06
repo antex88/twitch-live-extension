@@ -15,7 +15,8 @@
     "postinstall": "wxt prepare",
     "postbuild": "node scripts/export-to-downloads.mjs",
     "export": "node scripts/export-to-downloads.mjs",
-    "mock-images": "node scripts/generate-mock-images.mjs"
+    "mock-images": "node scripts/generate-mock-images.mjs",
+    "sounds": "node scripts/generate-sounds.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
